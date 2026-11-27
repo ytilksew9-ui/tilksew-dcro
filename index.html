@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Great CRO - የብድር ስሌት</title>
+    <!-- Tailwind CSS እና Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Ethiopic:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* መሰረታዊ ቅጦች (Offline ሲሆንም እንዲሰራ) */
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Noto Sans Ethiopic', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100dvh;
+            color: #1e293b;
+        }
+
+        /* ================= የይለፍ ቃል (Password Lock Screen) ================= */
+        #lockScreen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #lockScreen.hidden-lock {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .lock-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 380px;
+            border-radius: 20px;
+            padding: 24px 20px;
+            box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+        .lock-input-wrapper {
+            position: relative;
+            margin-top: 16px;
+            margin-bottom: 12px;
+        }
+        .lock-input {
+            width: 100%;
+            padding: 12px 42px 12px 14px;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            outline: none;
+            transition: all 0.2s;
+            color: #0f172a;
+        }
+        .lock-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .toggle-pw-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .unlock-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .unlock-btn:active {
+            transform: scale(0.98);
+        }
+        .lock-error {
+            color: #dc2626;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 8px;
+            min-height: 20px;
+        }
+
+        /* ================= ዋናው ገጽ (Main Wrapper & Header) ================= */
+        .app-wrapper {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* በምስሉ መሰረት የተሰራ ራስጌ (Header) */
+        .brand-header {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.15;
+            margin-bottom: 2px;
+        }
+        .brand-title-svg {
+            width: 240px;
+            height: 44px;
+            overflow: visible;
+        }
+        .brand-subtitle {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-top: 1px;
+            letter-spacing: 0.02em;
+        }
+        .brand-phone {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #85583f; /* ቡኒ ከለር */
+            margin-top: 2px;
+            letter-spacing: 0.04em;
+        }
+
+        /* ================= ካልኩሌተር ካርድ (Calculator Card) ================= */
+        .calculator-card {
+            background: #ffffff;
+            width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+            padding: 14px 16px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Mode Switcher (Cash Collection / Reschedule) */
+        .mode-switcher {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background-color: #e2e8f0;
+            padding: 4px;
+            border-radius: 12px;
+            gap: 4px;
+        }
+        .mode-option {
+            text-align: center;
+            padding: 8px 6px;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            color: #475569;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .mode-option input[type="radio"] {
+            display: none;
+        }
+        .mode-option.active {
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+        .form-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        .input-box {
+            width: 100%;
+            padding: 8px 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            outline: none;
+            transition: all 0.2s ease;
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+        .input-box::placeholder {
+            color: #94a3b8;
+        }
+        .input-box:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
+        .input-readonly {
+            background-color: #f8fafc;
+            border-color: #e2e8f0;
+            color: #334155;
+            cursor: default;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .radio-option {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 7px 6px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.78rem;
+            transition: all 0.2s;
+            background-color: #ffffff;
+            user-select: none;
+            white-space: nowrap;
+            color: #334155;
+        }
+        .radio-option:hover {
+            border-color: #93c5fd;
+        }
+        .radio-option input[type="radio"] {
+            accent-color: #2563eb;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            margin: 0;
+        }
+        .radio-option.active {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        /* Custom ሲመረጥ የሚያበራ (Blink) አኒሜሽን */
+        @keyframes pulseBorder {
+            0% { border-color: #2563eb; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+            50% { border-color: #60a5fa; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+            100% { border-color: #2563eb; box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+        }
+        .custom-blink {
+            animation: pulseBorder 1.2s infinite;
+            background-color: #ffffff !important;
+        }
+
+        /* Approved Loan Box */
+        .approved-box {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border: 1.5px solid #86efac;
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .approved-box.warning-state {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border-color: #fca5a5;
+        }
+
+        .warning-banner {
+            background-color: #dc2626;
+            color: #ffffff;
+            padding: 8px 10px;
+            border-radius: 9px;
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+            display: none;
+            animation: shake 0.4s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .grid-1 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        /* Total Container */
+        .total-container {
+            padding: 12px 14px;
+            background-color: #0f172a;
+            color: #ffffff;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.25);
+        }
+        .total-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #cbd5e1;
+            font-weight: 700;
+        }
+        .total-value {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: #38bdf8;
+            line-height: 1.25;
+            word-break: break-all;
+        }
+
+        /* Clear Button */
+        .reset-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #e2e8f0;
+            color: #334155;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .reset-btn:hover {
+            background-color: #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. የይለፍ ቃል መግቢያ (Password Lock Screen) ================= -->
+    <div id="lockScreen">
+        <div class="lock-card">
+            <!-- በምስሉ ላይ ያለው አርማ እዚህም እንዲታይ -->
+            <svg class="brand-title-svg mx-auto" viewBox="0 0 280 50" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="lockGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#22d3ee" />
+                        <stop offset="50%" stop-color="#86efac" />
+                        <stop offset="100%" stop-color="#fde047" />
+                    </linearGradient>
+                </defs>
+                <text x="50%" y="38" text-anchor="middle" font-size="38" font-weight="900" font-family="Inter, sans-serif"
+                      fill="url(#lockGrad)" stroke="#0f172a" stroke-width="2.5" paint-order="stroke fill">
+                    Great CRO
+                </text>
+            </svg>
+            <div style="font-size: 0.82rem; font-weight: 600; color: #64748b; margin-top: 2px;">Tilksew ytayew</div>
+            <div style="font-size: 0.85rem; font-weight: 700; color: #85583f; margin-top: 2px;">0988009541</div>
+
+            <p style="font-size: 0.82rem; color: #334155; margin-top: 14px; font-weight: 700; line-height: 1.4;">
+                እባክዎ ፓስዎርድ በትክክል ያስገቡ አልያም በ <a href="tel:0988009541" style="color: #2563eb; text-decoration: underline;">0988009541</a> ይደውሉ<br>
+                <span style="color: #0f172a; font-weight: 800;">ትልቅሰው ይታየው</span>
+            </p>
+
+            <form id="unlockForm">
+                <div class="lock-input-wrapper">
+                    <input 
+                        type="password" 
+                        id="passwordInput" 
+                        class="lock-input" 
+                        placeholder="Password ያስገቡ..." 
+                        autocomplete="off"
+                        required
+                    >
+                    <button type="button" id="togglePwBtn" class="toggle-pw-btn" title="የይለፍ ቃል አሳይ/ደብቅ">
+                        <!-- Eye Icon -->
+                        <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </button>
+                </div>
+                <button type="submit" class="unlock-btn">ክፈት (Unlock)</button>
+                <div id="lockError" class="lock-error"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 2. ዋናው የስልክ አፕ ኢንተርፌስ ================= -->
+    <div class="app-wrapper">
+        
+        <!-- ከላይ ያለው ርዕስ (Great CRO + Tilksew ytayew + 0988009541) -->
+        <header class="brand-header">
+            <svg class="brand-title-svg" viewBox="0 0 280 50" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <!-- CyanBlue, LightGreen, Yellow Gradient -->
+                    <linearGradient id="greatCroGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#22d3ee" />   <!-- Cyan Blue -->
+                        <stop offset="50%" stop-color="#86efac" />  <!-- Light Green -->
+                        <stop offset="100%" stop-color="#fde047" /> <!-- Yellow -->
+                    </linearGradient>
+                </defs>
+                <!-- ጥቁር የመስመር ከለር (Black Stroke) ያለው ፅሁፍ -->
+                <text x="50%" y="38" text-anchor="middle" font-size="38" font-weight="900" font-family="Inter, sans-serif"
+                      fill="url(#greatCroGradient)" stroke="#0f172a" stroke-width="2.5" paint-order="stroke fill">
+                    Great CRO
+                </text>
+            </svg>
+            <div class="brand-subtitle">Tilksew ytayew</div>
+            <div class="brand-phone">0988009541</div>
+        </header>
+
+        <!-- የስሌት ካርድ (Calculator Card) -->
+        <main class="calculator-card">
+            <!-- 0. Cash Collection & Reschedule -->
+            <div class="mode-switcher" id="modeRadioGroup">
+                <label class="mode-option active" id="lbl-cash">
+                    <input type="radio" name="calcMode" value="cash" checked>
+                    <span>Cash Collection</span>
+                </label>
+                <label class="mode-option" id="lbl-reschedule">
+                    <input type="radio" name="calcMode" value="reschedule">
+                    <span>Reschedule</span>
+                </label>
+            </div>
+
+            <!-- 1. Loan Amount -->
+            <div class="form-group">
+                <label for="loanAmount" class="form-label">Loan Amount (የብድር መጠን)</label>
+                <input 
+                    type="number" 
+                    id="loanAmount" 
+                    class="input-box" 
+                    placeholder="0.00" 
+                    step="any" 
+                    min="0"
+                >
+            </div>
+
+            <!-- 2. Deduct In & Radio Buttons (1000, 100, Custom) -->
+            <div class="form-group">
+                <label for="deductIn" class="form-label">Deduct In (ተቀናሽ)</label>
+                <input 
+                    type="number" 
+                    id="deductIn" 
+                    class="input-box input-readonly" 
+                    placeholder="0.00" 
+                    step="any" 
+                    readonly
+                >
+                
+                <div class="radio-group" id="deductRadioGroup">
+                    <label class="radio-option" id="lbl-1000">
+                        <input type="radio" name="deductType" value="1000">
+                        <span>1000</span>
+                    </label>
+                    <label class="radio-option active" id="lbl-100">
+                        <input type="radio" name="deductType" value="100" checked>
+                        <span>100</span>
+                    </label>
+                    <label class="radio-option" id="lbl-custom">
+                        <input type="radio" name="deductType" value="custom">
+                        <span>Custom</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3. Approved Loan (Loan Amount - Deduct In) -->
+            <div class="approved-box" id="approvedBox">
+                <div>
+                    <div style="font-size: 0.8rem; font-weight: 700; color: #166534;" id="approvedTitle">Approved Loan</div>
+                    <div style="font-size: 0.68rem; color: #15803d;" id="approvedSub">Loan Amount - Deduct In</div>
+                </div>
+                <div style="font-size: 1.15rem; font-weight: 800; color: #14532d;" id="approvedLoanDisplay">0.00</div>
+            </div>
+
+            <!-- የማስጠንቀቂያ መልዕክት (Cash > 75,000 ወይም Reschedule > 90,000) -->
+            <div id="warningBanner" class="warning-banner">
+                ⚠️ እባክዎ ሪስኬጁል ብቻ ያድርጉ ስስተሙ አይፈቅድም
+            </div>
+
+            <!-- 4. Marital Status -->
+            <div class="form-group">
+                <label class="form-label">Marital Status (የጋብቻ ሁኔታ)</label>
+                <div class="radio-group" id="maritalRadioGroup" style="margin-top: 2px;">
+                    <label class="radio-option active" id="lbl-married">
+                        <input type="radio" name="maritalStatus" value="married" checked>
+                        <span>Married (ያገባ/ች)</span>
+                    </label>
+                    <label class="radio-option" id="lbl-unmarried">
+                        <input type="radio" name="maritalStatus" value="unmarried">
+                        <span>Unmarried (ያላገባ/ች)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 5. Insurance & Emergency -->
+            <div class="grid-2" id="insEmergGrid">
+                <div class="form-group">
+                    <label for="insurance" class="form-label">Insurance (ኢንሹራንስ)</label>
+                    <input 
+                        type="text" 
+                        id="insurance" 
+                        class="input-box input-readonly" 
+                        value="0.00" 
+                        readonly
+                    >
+                </div>
+
+                <div class="form-group" id="emergencyGroup">
+                    <label for="emergency" class="form-label">Emergency (ኢመርጀንሲ)</label>
+                    <input 
+                        type="text" 
+                        id="emergency" 
+                        class="input-box input-readonly" 
+                        value="0.00" 
+                        readonly
+                    >
+                </div>
+            </div>
+
+            <!-- 6. Total -->
+            <div class="total-container">
+                <div class="total-label">TOTAL (ጠቅላላ ተቀናሽ)</div>
+                <div class="total-value" id="totalDisplay">0.00</div>
+                <div id="totalFormulaSub" style="font-size: 0.68rem; color: #94a3b8; margin-top: 2px;">
+                    Deduct In + Insurance + Emergency
+                </div>
+            </div>
+
+            <!-- 7. Clear Button -->
+            <button type="button" class="reset-btn" id="resetBtn">አጽዳ (Clear)</button>
+        </main>
+    </div>
+
+    <script>
+        /* ================= የይለፍ ቃል ማረጋገጫ ሎጂክ ================= */
+        const REQUIRED_PASSWORD = "#Tilksew@yitayew1919%00";
+        const lockScreen = document.getElementById('lockScreen');
+        const unlockForm = document.getElementById('unlockForm');
+        const passwordInput = document.getElementById('passwordInput');
+        const togglePwBtn = document.getElementById('togglePwBtn');
+        const lockError = document.getElementById('lockError');
+
+        // የይለፍ ቃል ማሳያ እና መደበቂያ
+        togglePwBtn.addEventListener('click', () => {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            togglePwBtn.innerHTML = isPassword 
+                ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`
+                : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+        });
+
+        // የይለፍ ቃል ሲገባ ማረጋገጥ
+        unlockForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            try {
+                const entered = passwordInput.value;
+                if (entered === REQUIRED_PASSWORD) {
+                    lockError.textContent = '';
+                    lockScreen.classList.add('hidden-lock');
+                    setTimeout(() => {
+                        loanAmountInput.focus();
+                    }, 300);
+                } else {
+                    lockError.innerHTML = '❌ <strong>እባክዎ ፓስዎርድ በትክክል ያስገቡ አልያም በ 0988009541 ይደውሉ — ትልቅሰው ይታየው</strong>';
+                    passwordInput.style.borderColor = '#dc2626';
+                    passwordInput.focus();
+                }
+            } catch (err) {
+                lockError.textContent = 'ስህተት ተፈጥሯል፣ እባክዎ እንደገና ይሞክሩ።';
+            }
+        });
+
+        passwordInput.addEventListener('input', () => {
+            lockError.textContent = '';
+            passwordInput.style.borderColor = '#cbd5e1';
+        });
+
+        /* ================= የብድር ስሌት (Loan Calculator Logic) ================= */
+        const modeRadios = document.querySelectorAll('input[name="calcMode"]');
+        const loanAmountInput = document.getElementById('loanAmount');
+        const deductInInput = document.getElementById('deductIn');
+        const deductRadios = document.querySelectorAll('input[name="deductType"]');
+        const maritalRadios = document.querySelectorAll('input[name="maritalStatus"]');
+        
+        const approvedLoanDisplay = document.getElementById('approvedLoanDisplay');
+        const approvedBox = document.getElementById('approvedBox');
+        const approvedTitle = document.getElementById('approvedTitle');
+        const approvedSub = document.getElementById('approvedSub');
+        const warningBanner = document.getElementById('warningBanner');
+        
+        const insEmergGrid = document.getElementById('insEmergGrid');
+        const emergencyGroup = document.getElementById('emergencyGroup');
+        const insuranceInput = document.getElementById('insurance');
+        const emergencyInput = document.getElementById('emergency');
+        const totalDisplay = document.getElementById('totalDisplay');
+        const totalFormulaSub = document.getElementById('totalFormulaSub');
+        const resetBtn = document.getElementById('resetBtn');
+
+        function roundExact(num) {
+            return Math.round((num + Number.EPSILON) * 10000) / 10000;
+        }
+
+        function formatNumber(num) {
+            if (isNaN(num) || num === null) return "0.00";
+            return num.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function updateRadioStyles() {
+            document.querySelectorAll('.radio-option, .mode-option').forEach(label => {
+                const radio = label.querySelector('input[type="radio"]');
+                if (radio && radio.checked) {
+                    label.classList.add('active');
+                } else {
+                    label.classList.remove('active');
+                }
+            });
+        }
+
+        function calculateAll() {
+            try {
+                updateRadioStyles();
+
+                const currentMode = document.querySelector('input[name="calcMode"]:checked').value;
+                const isReschedule = (currentMode === 'reschedule');
+
+                if (isReschedule) {
+                    emergencyGroup.style.display = 'none';
+                    insEmergGrid.className = 'grid-1';
+                    totalFormulaSub.textContent = 'Deduct In + Insurance';
+                } else {
+                    emergencyGroup.style.display = 'block';
+                    insEmergGrid.className = 'grid-2';
+                    totalFormulaSub.textContent = 'Deduct In + Insurance + Emergency';
+                }
+
+                const rawLoan = loanAmountInput.value.trim();
+                const loanAmount = rawLoan === "" ? 0 : parseFloat(rawLoan);
+
+                const selectedDeductType = document.querySelector('input[name="deductType"]:checked').value;
+                let deductIn = 0;
+
+                if (selectedDeductType === 'custom') {
+                    deductInInput.removeAttribute('readonly');
+                    deductInInput.classList.remove('input-readonly');
+                    deductInInput.classList.add('custom-blink');
+                    
+                    const rawDeduct = deductInInput.value.trim();
+                    deductIn = rawDeduct === "" ? 0 : parseFloat(rawDeduct);
+                } else {
+                    deductInInput.setAttribute('readonly', true);
+                    deductInInput.classList.add('input-readonly');
+                    deductInInput.classList.remove('custom-blink');
+
+                    const divisor = parseFloat(selectedDeductType);
+                    if (loanAmount > 0) {
+                        deductIn = roundExact(loanAmount % divisor);
+                        deductInInput.value = deductIn;
+                    } else {
+                        deductIn = 0;
+                        deductInInput.value = "";
+                    }
+                }
+
+                const approvedLoan = roundExact(Math.max(0, loanAmount - deductIn));
+                approvedLoanDisplay.textContent = formatNumber(approvedLoan);
+
+                const limitAmount = isReschedule ? 90000 : 75000;
+
+                if (approvedLoan > limitAmount) {
+                    warningBanner.textContent = isReschedule 
+                        ? '⚠️ መጠኑ ከ 90,000 በላይ ነው! እባክዎ መጠኑን ያስተካክሉ' 
+                        : '⚠️ እባክዎ ሪስኬጁል ብቻ ያድርጉ ስስተሙ አይፈቅድም';
+                    warningBanner.style.display = 'block';
+                    approvedBox.classList.add('warning-state');
+                    approvedTitle.style.color = '#991b1b';
+                    approvedSub.style.color = '#b91c1c';
+                    approvedLoanDisplay.style.color = '#dc2626';
+                } else {
+                    warningBanner.style.display = 'none';
+                    approvedBox.classList.remove('warning-state');
+                    approvedTitle.style.color = '#166534';
+                    approvedSub.style.color = '#15803d';
+                    approvedLoanDisplay.style.color = '#14532d';
+                }
+
+                const maritalStatus = document.querySelector('input[name="maritalStatus"]:checked').value;
+                let insurance = 0;
+
+                if (maritalStatus === 'married') {
+                    insurance = roundExact(approvedLoan * 0.0175);
+                } else {
+                    // ላላገቡ (Unmarried) ሲሆን Approved Loan * 0.015 እንዲሰላ ተደርጓል
+                    insurance = roundExact(approvedLoan * 0.015);
+                }
+                insuranceInput.value = formatNumber(insurance);
+
+                let emergency = 0;
+                if (!isReschedule) {
+                    emergency = roundExact(approvedLoan * 0.01);
+                }
+                emergencyInput.value = formatNumber(emergency);
+
+                const total = roundExact(emergency + insurance + deductIn);
+                totalDisplay.textContent = formatNumber(total);
+            } catch (error) {
+                console.error("Calculation Error:", error);
+            }
+        }
+
+        // Event Listeners
+        modeRadios.forEach(radio => radio.addEventListener('change', calculateAll));
+        loanAmountInput.addEventListener('input', calculateAll);
+        deductInInput.addEventListener('input', calculateAll);
+
+        deductRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                if (e.target.value === 'custom') {
+                    deductInInput.value = '';
+                    deductInInput.focus();
+                }
+                calculateAll();
+            });
+        });
+
+        maritalRadios.forEach(radio => radio.addEventListener('change', calculateAll));
+
+        resetBtn.addEventListener('click', () => {
+            loanAmountInput.value = '';
+            deductInInput.value = '';
+            document.querySelector('input[name="calcMode"][value="cash"]').checked = true;
+            document.querySelector('input[name="deductType"][value="100"]').checked = true;
+            document.querySelector('input[name="maritalStatus"][value="married"]').checked = true;
+            calculateAll();
+            loanAmountInput.focus();
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            calculateAll();
+            passwordInput.focus();
+        });
+    </script>
+</body>
+</html>
